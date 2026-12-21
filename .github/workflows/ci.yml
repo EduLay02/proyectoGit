@@ -1,0 +1,70 @@
+
+name: CI - Integracion continua
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    name: Actualizar README
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
+
+      - name: Configurar Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Anotar nueva feature
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          if ! grep -Fq "Añadida feature: ${BRANCH_NAME}" README.md; then
+            echo "- Añadida feature: ${BRANCH_NAME}" >> README.md
+            git add README.md
+            git commit -m "docs: registrar feature ${BRANCH_NAME}"
+            git push origin HEAD:"${BRANCH_NAME}"
+          fi
+
+  validate-dev:
+    name: Validar entorno de desarrollo
+    runs-on: self-hosted
+    needs: update-readme
+
+    steps:
+      - name: Comprobar token de desarrollo
+        env:
+          DEV_TOKEN: ${{ secrets.DEV_TOKEN }}
+          LOCAL_DEV_TOKEN: ${{ vars.LOCAL_DEV_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$DEV_TOKEN" ] || [ -z "$LOCAL_DEV_TOKEN" ]; then
+            echo "ERROR: falta configurar el token de desarrollo."
+            exit 1
+          fi
+
+          if [ "$DEV_TOKEN" = "$LOCAL_DEV_TOKEN" ]; then
+            echo "Token de desarrollo validado correctamente."
+          else
+            echo "ERROR: el token de desarrollo no coincide."
+            exit 1
+          fi
