@@ -54,7 +54,7 @@ jobs:
       - name: Comprobar token de desarrollo
         env:
           DEV_TOKEN: ${{ secrets.DEV_TOKEN }}
-          LOCAL_DEV_TOKEN: ${{ vars.LOCAL_DEV_TOKEN }}
+          
         shell: bash
         run: |
           if [ -z "$DEV_TOKEN" ] || [ -z "$LOCAL_DEV_TOKEN" ]; then
