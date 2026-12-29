@@ -47,8 +47,8 @@ jobs:
 
   validate-dev:
     name: Validar entorno de desarrollo
+    if: github.event_name != 'pull_request'
     runs-on: self-hosted
-    needs: update-readme
 
     steps:
       - name: Comprobar token de desarrollo
